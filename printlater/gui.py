@@ -8,7 +8,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from tkinter import messagebox, ttk
 
-from . import autosend, core, project, sliced, winsys
+from . import autosend, core, delay, project, sliced, winsys
 from .config import Settings, load_state, save_state
 from .text import tr
 
@@ -102,6 +102,12 @@ def run(src: Path, settings: Settings, make_ha, target: datetime | None = None, 
     lang = winsys.ui_language(settings.language)
     L = lambda k, **kw: tr(lang, k, **kw)  # noqa: E731
     is_project = not project.is_sliced(src)
+    if not is_project and delay.has_delay(src):      # e.g. an earlier <name>_startHHMM file
+        r0 = tk.Tk()
+        r0.withdraw()
+        messagebox.showerror(L("err"), L("already_delayed", name=src.name), parent=r0)
+        r0.destroy()
+        return
     info = None if is_project else sliced.read(src)
     plates = project.read_plates(src) if is_project else []
     target0 = target if target and target > datetime.now() + timedelta(minutes=2) else \

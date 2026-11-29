@@ -546,3 +546,9 @@ def test_auto_send_uses_short_lead(tmp_path):
     manual = core.make_plan(src, target, s, now=now)
     auto = core.make_plan(src, target, s, now=now, auto_send=True)
     assert auto.delay_s - manual.delay_s == s.timing.send_lead_seconds - s.timing.auto_send_lead_seconds
+
+
+def test_already_delayed_texts():
+    from printlater.text import tr
+    for lang in ("en", "nl"):
+        assert "pot_start1300.gcode.3mf" in tr(lang, "already_delayed", name="pot_start1300.gcode.3mf")

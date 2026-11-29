@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.2 (2026-11-29)
+
+- The dialog refuses a file that already contains a delayed start (an earlier `_startHHMM` file)
+  right away, instead of only when you press Plan.
+
 ## 1.5.1 (2026-11-29)
 
 Tested on a P2S: plan from a saved project with automatic send, accepted by the printer, cold wait,
