@@ -239,7 +239,7 @@ def run(src: Path, settings: Settings, make_ha, target: datetime | None = None, 
                     events.put(("reenable", None))
                     return
                 auto = choice == "auto"
-            plan = core.make_plan(file, target, settings, meaning=meaning)
+            plan = core.make_plan(file, target, settings, meaning=meaning, auto_send=auto)
             planned_start = plan.warmup_planned
             fin_total = core.print_seconds(file_info)
             if ha:
@@ -327,9 +327,10 @@ def run(src: Path, settings: Settings, make_ha, target: datetime | None = None, 
                 kind, msg = events.get_nowait()
                 if kind == "status":
                     status.set(msg)
+                    base_text[0] = msg
                 elif kind == "status2":
-                    status.set(status.get() + "\n\n" + msg)
-                    base_text[0] = status.get()
+                    base_text[0] = base_text[0] + "\n\n" + msg   # keeps a late-send warning out of it
+                    status.set(base_text[0])
                 elif kind == "late":
                     status.set(base_text[0] + "\n\n" + msg)
                 elif kind == "untop":

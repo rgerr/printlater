@@ -88,6 +88,9 @@ and, with Home Assistant, a message goes to the `notify` service you set. A Bamb
 renames or rebuilds these windows can break this; sending yourself always works. The box is
 remembered between plans.
 
+Tested on a P2S (Bambu Studio 2.9.1): the job was accepted, waited cold and started 3 s after the
+calculated time.
+
 To cancel, stop the job in Bambu Handy, Bambu Studio or on the printer.
 
 ## Timing

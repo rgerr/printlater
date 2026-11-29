@@ -112,6 +112,7 @@ def slice_project(src: Path, plate: ProjectPlate, plate_count: int, studio: str,
             raise ProjectError(f"Bambu Studio could not slice plate {plate.index} "
                                f"(exit code {res.returncode}).\n{tail}".strip())
         fix_printer_model(out, printer_model(src))
+        strip_geometry(out)
         dest = dest_dir / name
         shutil.move(str(out), dest)
     return dest
@@ -133,6 +134,53 @@ def fix_printer_model(path: Path, model: str) -> bool:
                                f'<metadata key="printer_model_id" value="{pid}"/>'.encode())
             changed = new != data
             data = new
+        out.append((info, data))
+    if changed:
+        tmp = path.with_suffix(".tmp")
+        with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+            for info, data in out:
+                z.writestr(info, data)
+        tmp.replace(path)
+    return changed
+
+
+def strip_geometry(path: Path) -> bool:
+    """Make a command-line export look like 'Export plate sliced file' from the Studio window.
+
+    The command line also stores the 3D objects. Bambu Studio then opens the file as a project
+    that has to be sliced again (Print plate stays disabled), and slicing again would drop the
+    delayed start. A GUI export holds only the G-code, thumbnails and settings, with an empty
+    model, so Studio opens it ready to print. Returns True when something was removed."""
+    with zipfile.ZipFile(path) as z:
+        items = [(i, z.read(i.filename)) for i in z.infolist()]
+    out, changed = [], False
+    for info, data in items:
+        name = info.filename
+        if name.startswith("3D/Objects/") or name == "3D/_rels/3dmodel.model.rels":
+            changed = True
+            continue
+        if name == "3D/3dmodel.model":
+            text = data.decode("utf-8")
+            new = re.sub(r"<resources>.*?</resources>", "<resources>\n </resources>", text, flags=re.S)
+            new = re.sub(r"<build\b[^>]*/>|<build\b[^>]*>.*?</build>", "<build/>", new, flags=re.S)
+            changed |= new != text
+            data = new.encode("utf-8")
+        elif name == "Metadata/model_settings.config":
+            text = data.decode("utf-8")
+            new = re.sub(r"\s*<object\b.*?</object>", "", text, flags=re.S)
+            new = re.sub(r"\s*<model_instance>.*?</model_instance>", "", new, flags=re.S)
+            new = re.sub(r"\s*<assemble>.*?</assemble>", "", new, flags=re.S)
+
+            def add_bbox(m):
+                block = m.group(0)
+                if "pattern_bbox_file" in block:
+                    return block
+                idx = re.search(r'key="plater_id" value="(\d+)"', block)
+                n = idx.group(1) if idx else "1"
+                return block.replace("</plate>", f'  <metadata key="pattern_bbox_file" value="Metadata/plate_{n}.json"/>\n  </plate>')
+            new = re.sub(r"<plate>.*?</plate>", add_bbox, new, flags=re.S)
+            changed |= new != text
+            data = new.encode("utf-8")
         out.append((info, data))
     if changed:
         tmp = path.with_suffix(".tmp")

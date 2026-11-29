@@ -31,6 +31,8 @@ class Timing:
     prep_minutes: float = 8.0      # measured on a P2S with AMS load + auto levelling: ~8 min
     finish_margin_minutes: float = 10.0  # "finish": aim this much earlier; estimates can run over
     send_lead_seconds: int = 60    # time from closing the dialog to pressing Send in Bambu Studio
+    auto_send_lead_seconds: int = 5  # same with automatic send: Studio opens and sends by itself
+                                     # (P2S test: ~20 s from confirming to running, incl. transfer)
     transfer_seconds: int = 20     # Send -> printer runs the file, for files up to 10 MB (15-25 s)
     transfer_seconds_per_mb: float = 1.6  # extra per MB above 10 MB (74 MB took ~125 s on a P2S)
 

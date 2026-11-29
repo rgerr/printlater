@@ -44,7 +44,7 @@ def output_path(src: Path, target: datetime, settings: Settings) -> Path:
 
 
 def make_plan(src: Path, target: datetime, settings: Settings, *, meaning: str | None = None,
-              now: datetime | None = None) -> Plan:
+              now: datetime | None = None, auto_send: bool = False) -> Plan:
     info = sliced.read(src)                       # validates: sliced Bambu file
     if delay.has_delay(src):
         raise delay.DelayError("This file already contains a delayed start. Use the original export.")
@@ -53,7 +53,8 @@ def make_plan(src: Path, target: datetime, settings: Settings, *, meaning: str |
     t = settings.timing
     lead = lead_seconds(meaning, info, settings)
     transfer = transfer_seconds(src.stat().st_size, settings)
-    d = delay.compute_delay(target, now, send_lead_s=t.send_lead_seconds,
+    lead_send = t.auto_send_lead_seconds if auto_send else t.send_lead_seconds
+    d = delay.compute_delay(target, now, send_lead_s=lead_send,
                             transfer_s=transfer, prep_s=lead)
     warmup = target - timedelta(seconds=lead)
     out = output_path(src, warmup if meaning == "finish" else target, settings)

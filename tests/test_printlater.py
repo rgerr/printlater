@@ -462,6 +462,15 @@ def test_slice_project_runs_cli_and_fixes_model(tmp_path, monkeypatch):
         with zipfile.ZipFile(f) as z:                     # like the CLI: empty printer_model_id
             items = {n: z.read(n) for n in z.namelist()}
         items["Metadata/slice_info.config"] = items["Metadata/slice_info.config"].replace(b'value="N7"', b'value=""')
+        items["3D/3dmodel.model"] = (b'<model><metadata name="Title"></metadata><resources><object id="2"><components>'
+                                     b'<component p:path="/3D/Objects/object_1.model" objectid="1"/></components></object>'
+                                     b'</resources><build p:UUID="x"><item objectid="2"/></build></model>')
+        items["3D/Objects/object_1.model"] = b"<model>mesh</model>"
+        items["3D/_rels/3dmodel.model.rels"] = b"<Relationships/>"
+        items["Metadata/model_settings.config"] = (
+            b'<config>\n  <object id="2"><metadata key="name" value="holder"/></object>\n  <plate>\n'
+            b'    <metadata key="plater_id" value="1"/>\n    <model_instance><metadata key="object_id" value="2"/>'
+            b'</model_instance>\n  </plate>\n  <assemble><assemble_item object_id="2"/></assemble>\n</config>')
         with zipfile.ZipFile(f, "w") as z:
             for n, b in items.items():
                 z.writestr(n, b)
@@ -472,6 +481,15 @@ def test_slice_project_runs_cli_and_fixes_model(tmp_path, monkeypatch):
     assert out == tmp_path / "holder.gcode.3mf" and out.exists()
     from printlater import sliced
     assert sliced.read(out).printer_model == "N7"
+    with zipfile.ZipFile(out) as z:                       # like 'Export plate sliced file': no geometry
+        names = z.namelist()
+        model = z.read("3D/3dmodel.model").decode()
+        ms = z.read("Metadata/model_settings.config").decode()
+    assert not any(n.startswith("3D/Objects/") or n == "3D/_rels/3dmodel.model.rels" for n in names)
+    assert "<object" not in model and "<build/>" in model and "<resources>" in model
+    assert "<object" not in ms and "model_instance" not in ms and "assemble" not in ms
+    assert 'pattern_bbox_file" value="Metadata/plate_1.json"' in ms
+    assert project.is_sliced(out) and not project.strip_geometry(out)   # idempotent
 
 
 def test_slice_project_reports_failure(tmp_path, monkeypatch):
@@ -516,3 +534,15 @@ def test_failure_reasons_have_texts():
     for code in ("not_windows", "no_window", "no_print_button", "no_dialog", "send_disabled", "still_open"):
         for lang in ("en", "nl"):
             assert tr(lang, "r_" + code)
+
+
+def test_auto_send_uses_short_lead(tmp_path):
+    from printlater import core
+    from printlater.config import Settings
+    s = Settings()
+    src = sliced_file(tmp_path / "x.gcode.3mf")
+    now = datetime(2026, 11, 29, 8, 38, 0)
+    target = datetime(2026, 11, 29, 8, 50, 0)
+    manual = core.make_plan(src, target, s, now=now)
+    auto = core.make_plan(src, target, s, now=now, auto_send=True)
+    assert auto.delay_s - manual.delay_s == s.timing.send_lead_seconds - s.timing.auto_send_lead_seconds

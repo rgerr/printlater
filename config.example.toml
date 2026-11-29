@@ -15,6 +15,7 @@ prep_minutes = 8         # printer preparation before the first layer (measured 
                          # with filament load and auto levelling); only used for "printing"
 finish_margin_minutes = 10  # "finish": aim this much earlier, estimates can run over
 send_lead_seconds = 60   # expected time from closing the dialog to pressing Send
+auto_send_lead_seconds = 5  # the same when PrintLater sends automatically
 transfer_seconds = 20    # Send -> printer starts running the file, files up to 10 MB (15-25 s)
 transfer_seconds_per_mb = 1.6  # extra per MB above 10 MB (a 74 MB file took ~125 s)
 

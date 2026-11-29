@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.1 (2026-11-29)
+
+Tested on a P2S: plan from a saved project with automatic send, accepted by the printer, cold wait,
+start 3 s after the calculated time.
+
+- Fix: a project sliced by the command line opened in Bambu Studio as a project that had to be
+  sliced again (Print plate disabled). The 3D objects are now removed, as in Studio's own
+  *Export plate sliced file*, so Studio opens it ready to print.
+- Automatic send uses a short lead (`auto_send_lead_seconds`, 5 s): it took about 20 s from
+  confirming to the printer running, so the 60 s for sending by hand made it start almost a
+  minute early.
+- The late-send warning in the dialog replaces itself instead of piling up.
+
 ## 1.5.0 (2026-11-27)
 
 - Plan straight from a saved project (`.3mf`): PrintLater slices the chosen plate with Bambu Studio's
